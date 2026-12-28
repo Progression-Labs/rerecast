@@ -25,7 +25,7 @@ rfd = "0.15"
 thiserror = { version = "2", default-features = false }
 wgpu-types = { version = "30", default-features = false }
 base64 = { version = "0.22", default-features = false, features = ["alloc"] }
-glam = { version = "0.33", default-features = false }
+glam = { version = "0.33", default-features = false, features = ["i32", "u16", "u32"] }
 libm = { version = "0.2", default-features = false }
 tracing = { version = "0.1", default-features = false }
 tracy-client = { version = "0.19", default-features = false }
