@@ -6,7 +6,7 @@ use alloc::vec::Vec;
 use thiserror::Error;
 
 use crate::{
-    Aabb3d, TriMesh,
+    Aabb3d, AreaType, TriMesh,
     rasterize::RasterizationError,
     span::{Span, SpanKey, Spans},
 };
@@ -74,6 +74,40 @@ pub struct Heightfield {
 }
 
 impl Heightfield {
+    /// Gives `area` to every walkable span whose top is a top of `surface`: a heightfield of the
+    /// same grid with only the triangles of the things meant. What stands on one of them, or is over
+    /// or under it, keeps its own.
+    ///
+    /// It goes after the filters. A triangle's own area does not do: a span takes the highest of what
+    /// is merged into it, so a bench's low top takes that of the floor it stands on, and
+    /// [`Self::filter_low_hanging_walkable_obstacles`] walks a low top whatever it is.
+    ///
+    /// # Panics
+    ///
+    /// When the two are of different grids.
+    pub fn mark_surface(&mut self, surface: &Heightfield, area: AreaType) {
+        assert_eq!(
+            (self.width, self.height),
+            (surface.width, surface.height),
+            "the surface is of another grid"
+        );
+        for column in 0..self.spans.len() {
+            let mut of = surface.spans[column];
+            while let Some(key) = of {
+                let top = surface.span(key).max;
+                of = surface.span(key).next;
+                let mut next = self.spans[column];
+                while let Some(key) = next {
+                    let span = self.span_mut(key);
+                    next = span.next;
+                    if span.max == top && span.area.is_walkable() {
+                        span.area = area;
+                    }
+                }
+            }
+        }
+    }
+
     /// Rasterizes the triangles of a [`TriMesh`] into a [`Heightfield`].
     ///
     /// # Arguments

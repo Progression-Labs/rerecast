@@ -10,12 +10,12 @@ use bevy_platform::collections::HashMap;
 use bevy_tasks::{AsyncComputeTaskPool, Task, futures_lite::future};
 use bevy_transform::TransformSystems;
 use glam::{U16Vec3, Vec3, Vec3A};
-use rerecast::{Aabb3d, DetailNavmesh, HeightfieldBuilder, TriMesh};
+use rerecast::{Aabb3d, DetailNavmesh, HeightfieldBuilder};
 
 mod upgradable_asset_id;
 use upgradable_asset_id::UpgradableAssetId;
 
-use crate::{Navmesh, NavmeshBackend, NavmeshSettings, ObstacleGather};
+use crate::{Navmesh, NavmeshBackend, NavmeshSettings, ObstacleGather, Obstacles};
 
 pub(super) fn plugin(app: &mut App) {
     app.init_resource::<NavmeshQueue>();
@@ -173,7 +173,7 @@ pub struct NavmeshReady(pub AssetId<Navmesh>);
 /// The navmesh of `obstacles`, off the main thread: the obstacles gathered into triangles, then
 /// baked.
 fn generate_navmesh(obstacles: ObstacleGather, settings: NavmeshSettings) -> Result<Navmesh> {
-    let trimesh = {
+    let obstacles = {
         #[cfg(feature = "tracing")]
         let _span = tracing::info_span!("navmesh obstacles").entered();
         obstacles.gather()
@@ -184,27 +184,34 @@ fn generate_navmesh(obstacles: ObstacleGather, settings: NavmeshSettings) -> Res
     if let Some(client) = tracy_client::Client::running() {
         client.plot(
             tracy_client::plot_name!("navmesh triangles"),
-            trimesh.indices.len() as f64,
+            obstacles.trimesh.indices.len() as f64,
         );
     }
     #[cfg(feature = "tracing")]
-    let _span = tracing::info_span!("navmesh bake", triangles = trimesh.indices.len()).entered();
-    bake(trimesh, settings)
+    let _span =
+        tracing::info_span!("navmesh bake", triangles = obstacles.trimesh.indices.len()).entered();
+    bake(obstacles, settings)
 }
 
-fn bake(mut trimesh: TriMesh, settings: NavmeshSettings) -> Result<Navmesh> {
+fn bake(obstacles: Obstacles, settings: NavmeshSettings) -> Result<Navmesh> {
+    let Obstacles {
+        mut trimesh,
+        mut surfaces,
+    } = obstacles;
     let up = settings.up;
+    let vertices = (trimesh.vertices.iter_mut())
+        .chain(surfaces.iter_mut().flat_map(|(_, of)| &mut of.vertices));
     match up {
         Vec3::Y => {
             // already Bevy's coordinate system
         }
         Vec3::Z => {
-            for vertex in &mut trimesh.vertices {
+            for vertex in vertices {
                 *vertex = Vec3A::new(vertex.y, vertex.z, vertex.x);
             }
         }
         Vec3::X => {
-            for vertex in &mut trimesh.vertices {
+            for vertex in vertices {
                 *vertex = Vec3A::new(vertex.z, vertex.x, vertex.y);
             }
         }
@@ -248,12 +255,15 @@ fn bake(mut trimesh: TriMesh, settings: NavmeshSettings) -> Result<Navmesh> {
 
     trimesh.mark_walkable_triangles(config.walkable_slope_angle);
 
-    let mut heightfield = HeightfieldBuilder {
-        aabb: config.aabb,
-        cell_size: config.cell_size,
-        cell_height: config.cell_height,
-    }
-    .build()?;
+    let empty = || {
+        HeightfieldBuilder {
+            aabb: config.aabb,
+            cell_size: config.cell_size,
+            cell_height: config.cell_height,
+        }
+        .build()
+    };
+    let mut heightfield = empty()?;
 
     heightfield.rasterize_triangles(&trimesh, config.walkable_climb)?;
 
@@ -263,6 +273,11 @@ fn bake(mut trimesh: TriMesh, settings: NavmeshSettings) -> Result<Navmesh> {
     heightfield.filter_low_hanging_walkable_obstacles(config.walkable_climb);
     heightfield.filter_ledge_spans(config.walkable_height, config.walkable_climb);
     heightfield.filter_walkable_low_height_spans(config.walkable_height);
+    for (area, of) in &surfaces {
+        let mut surface = empty()?;
+        surface.rasterize_triangles(of, config.walkable_climb)?;
+        heightfield.mark_surface(&surface, *area);
+    }
 
     let mut compact_heightfield =
         heightfield.into_compact(config.walkable_height, config.walkable_climb)?;
