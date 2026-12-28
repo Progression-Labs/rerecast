@@ -155,6 +155,7 @@ impl CompactHeightfield {
             }
         }
         cset.contours.resize_with(contour_count, Contour::default);
+        crate::contour_holes::merge_holes(&mut cset.contours, self.max_region);
         cset
     }
 
