@@ -4,7 +4,7 @@ use avian3d::prelude::*;
 use bevy_app::prelude::*;
 use bevy_ecs::prelude::*;
 use bevy_reflect::prelude::*;
-use bevy_rerecast_core::{NavmeshApp as _, NavmeshSettings, ObstacleGather, rerecast::TriMesh};
+use bevy_rerecast_core::{NavmeshApp as _, NavmeshSettings, ObstacleGather, Obstacles};
 
 mod collider_to_trimesh;
 pub use crate::collider_to_trimesh::ColliderToTriMesh;
@@ -72,20 +72,21 @@ fn collider_backend(
                 return None;
             }
             let stride = stride.map_or(1, |s| s.0.max(1) as usize);
-            Some((collider.shape_scaled().clone(), *pos, *rot, stride))
+            let area = input.surface_areas.get(&entity).copied();
+            Some((collider.shape_scaled().clone(), *pos, *rot, stride, area))
         })
         .collect();
     let clip = input.aabb;
     ObstacleGather::new(move || {
         let subdivisions = 10;
-        obstacles
-            .into_iter()
-            .filter_map(|(shape, pos, rot, stride)| {
+        let mut all = Obstacles::default();
+        for (shape, pos, rot, stride, area) in obstacles {
+            if let Some(trimesh) =
                 shape_to_trimesh_clipped(&shape, pos, rot, subdivisions, clip.as_ref(), stride)
-            })
-            .fold(TriMesh::default(), |mut acc, t| {
-                acc.extend(t);
-                acc
-            })
+            {
+                all.push(trimesh, area);
+            }
+        }
+        all
     })
 }

@@ -3,11 +3,11 @@ use alloc::vec::Vec;
 use bevy_app::prelude::*;
 use bevy_derive::{Deref, DerefMut};
 use bevy_ecs::{prelude::*, system::SystemId};
-use bevy_platform::collections::HashSet;
+use bevy_platform::collections::{HashMap, HashSet};
 use bevy_reflect::prelude::*;
 use bevy_shape::Aabb3d;
 use glam::Vec3;
-use rerecast::{BuildContoursFlags, ConfigBuilder, ConvexVolume, TriMesh};
+use rerecast::{AreaType, BuildContoursFlags, ConfigBuilder, ConvexVolume, TriMesh};
 use serde::{Deserialize, Serialize};
 
 /// The current backend registered through [`NavmeshApp::set_navmesh_backend`]
@@ -23,12 +23,43 @@ pub struct NavmeshBackend(pub SystemId<In<NavmeshSettings>, ObstacleGather>);
 /// converting them to triangles to [`Self::gather`], which the generator calls in its task off
 /// the main thread. Converting a place full of colliders in the backend itself cost a frame 3.5
 /// to 4.9 ms.
-pub struct ObstacleGather(Box<dyn FnOnce() -> TriMesh + Send + 'static>);
+pub struct ObstacleGather(Box<dyn FnOnce() -> Obstacles + Send + 'static>);
+
+/// The obstacles in triangles, global units.
+#[derive(Debug, Default)]
+pub struct Obstacles {
+    /// All of them.
+    pub trimesh: TriMesh,
+    /// Those whose tops are of an area of their own ([`NavmeshSettings::surface_areas`]), again.
+    pub surfaces: Vec<(AreaType, TriMesh)>,
+}
+
+impl Obstacles {
+    /// Adds an obstacle, whose tops are of `area` where it has one.
+    pub fn push(&mut self, trimesh: TriMesh, area: Option<AreaType>) {
+        if let Some(area) = area {
+            match self.surfaces.iter_mut().find(|(of, _)| *of == area) {
+                Some((_, of)) => of.extend(trimesh.clone()),
+                None => self.surfaces.push((area, trimesh.clone())),
+            }
+        }
+        self.trimesh.extend(trimesh);
+    }
+}
+
+impl From<TriMesh> for Obstacles {
+    fn from(trimesh: TriMesh) -> Self {
+        Self {
+            trimesh,
+            surfaces: Vec::new(),
+        }
+    }
+}
 
 impl ObstacleGather {
     /// Obstacles `gather` turns into triangles when it is called.
-    pub fn new(gather: impl FnOnce() -> TriMesh + Send + 'static) -> Self {
-        Self(Box::new(gather))
+    pub fn new<O: Into<Obstacles>>(gather: impl FnOnce() -> O + Send + 'static) -> Self {
+        Self(Box::new(move || gather().into()))
     }
 
     /// Obstacles already in triangles.
@@ -36,8 +67,8 @@ impl ObstacleGather {
         Self::new(move || trimesh)
     }
 
-    /// The obstacles as one trimesh in global units: the conversion the backend deferred.
-    pub fn gather(self) -> TriMesh {
+    /// The obstacles in triangles: the conversion the backend deferred.
+    pub fn gather(self) -> Obstacles {
         (self.0)()
     }
 }
@@ -201,6 +232,10 @@ pub struct NavmeshSettings {
     pub tiling: bool,
     /// Volumes that define areas with specific areas IDs.
     pub area_volumes: Vec<ConvexVolume>,
+    /// The entities whose tops are of an area of their own: [`AreaType::NOT_WALKABLE`] for one
+    /// nobody walks on. The rest are [`AreaType::DEFAULT_WALKABLE`]. Read by the backend; the avian
+    /// one does.
+    pub surface_areas: HashMap<Entity, AreaType>,
     /// An optional list of entities to consider as navmesh obstacles.
     /// If `Some`, the backend is expected to only consider the specified entities when generating a trimesh for the obstacles.
     /// If `None`, the backend is expected to consider for as many entities as obstacles as is reasonable.
@@ -231,6 +266,7 @@ impl Default for NavmeshSettings {
             contour_flags: cfg.contour_flags,
             tiling: cfg.tiling,
             area_volumes: cfg.area_volumes,
+            surface_areas: HashMap::default(),
             filter: None,
             cell_size_fraction: cfg.cell_size_fraction,
             cell_height_fraction: cfg.cell_height_fraction,
