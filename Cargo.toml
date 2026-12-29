@@ -84,27 +84,27 @@ approxim = "0.6"
 avian3d = { git = "https://github.com/Progression-Labs/avian", branch = "aurora" }
 
 [patch."https://github.com/bevyengine/bevy"]
-bevy = { git = "https://github.com/Progression-Labs/bevy", branch = "upstream-main-2026-12" }
-bevy_reflect = { git = "https://github.com/Progression-Labs/bevy", branch = "upstream-main-2026-12" }
-bevy_app = { git = "https://github.com/Progression-Labs/bevy", branch = "upstream-main-2026-12" }
-bevy_camera = { git = "https://github.com/Progression-Labs/bevy", branch = "upstream-main-2026-12" }
-bevy_light = { git = "https://github.com/Progression-Labs/bevy", branch = "upstream-main-2026-12" }
-bevy_remote = { git = "https://github.com/Progression-Labs/bevy", branch = "upstream-main-2026-12" }
-bevy_mesh = { git = "https://github.com/Progression-Labs/bevy", branch = "upstream-main-2026-12" }
-bevy_ecs = { git = "https://github.com/Progression-Labs/bevy", branch = "upstream-main-2026-12" }
-bevy_render = { git = "https://github.com/Progression-Labs/bevy", branch = "upstream-main-2026-12" }
-bevy_transform = { git = "https://github.com/Progression-Labs/bevy", branch = "upstream-main-2026-12" }
-bevy_asset = { git = "https://github.com/Progression-Labs/bevy", branch = "upstream-main-2026-12" }
-bevy_image = { git = "https://github.com/Progression-Labs/bevy", branch = "upstream-main-2026-12" }
-bevy_pbr = { git = "https://github.com/Progression-Labs/bevy", branch = "upstream-main-2026-12" }
-bevy_math = { git = "https://github.com/Progression-Labs/bevy", branch = "upstream-main-2026-12" }
-bevy_shape = { git = "https://github.com/Progression-Labs/bevy", branch = "upstream-main-2026-12" }
-bevy_color = { git = "https://github.com/Progression-Labs/bevy", branch = "upstream-main-2026-12" }
-bevy_derive = { git = "https://github.com/Progression-Labs/bevy", branch = "upstream-main-2026-12" }
-bevy_platform = { git = "https://github.com/Progression-Labs/bevy", branch = "upstream-main-2026-12" }
-bevy_tasks = { git = "https://github.com/Progression-Labs/bevy", branch = "upstream-main-2026-12" }
-bevy_gizmos = { git = "https://github.com/Progression-Labs/bevy", branch = "upstream-main-2026-12" }
-bevy_material = { git = "https://github.com/Progression-Labs/bevy", branch = "upstream-main-2026-12" }
+bevy = { git = "https://github.com/Progression-Labs/bevy", branch = "zero" }
+bevy_reflect = { git = "https://github.com/Progression-Labs/bevy", branch = "zero" }
+bevy_app = { git = "https://github.com/Progression-Labs/bevy", branch = "zero" }
+bevy_camera = { git = "https://github.com/Progression-Labs/bevy", branch = "zero" }
+bevy_light = { git = "https://github.com/Progression-Labs/bevy", branch = "zero" }
+bevy_remote = { git = "https://github.com/Progression-Labs/bevy", branch = "zero" }
+bevy_mesh = { git = "https://github.com/Progression-Labs/bevy", branch = "zero" }
+bevy_ecs = { git = "https://github.com/Progression-Labs/bevy", branch = "zero" }
+bevy_render = { git = "https://github.com/Progression-Labs/bevy", branch = "zero" }
+bevy_transform = { git = "https://github.com/Progression-Labs/bevy", branch = "zero" }
+bevy_asset = { git = "https://github.com/Progression-Labs/bevy", branch = "zero" }
+bevy_image = { git = "https://github.com/Progression-Labs/bevy", branch = "zero" }
+bevy_pbr = { git = "https://github.com/Progression-Labs/bevy", branch = "zero" }
+bevy_math = { git = "https://github.com/Progression-Labs/bevy", branch = "zero" }
+bevy_shape = { git = "https://github.com/Progression-Labs/bevy", branch = "zero" }
+bevy_color = { git = "https://github.com/Progression-Labs/bevy", branch = "zero" }
+bevy_derive = { git = "https://github.com/Progression-Labs/bevy", branch = "zero" }
+bevy_platform = { git = "https://github.com/Progression-Labs/bevy", branch = "zero" }
+bevy_tasks = { git = "https://github.com/Progression-Labs/bevy", branch = "zero" }
+bevy_gizmos = { git = "https://github.com/Progression-Labs/bevy", branch = "zero" }
+bevy_material = { git = "https://github.com/Progression-Labs/bevy", branch = "zero" }
 
 [workspace.lints.rust]
 missing_docs = "warn"
