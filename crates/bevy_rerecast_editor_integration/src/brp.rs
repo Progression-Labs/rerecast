@@ -11,7 +11,7 @@ use bevy_image::{Image, SerializedImage};
 use bevy_mesh::{Mesh, Mesh3d, SerializedMesh};
 use bevy_pbr::{MeshMaterial3d, StandardMaterial};
 use bevy_platform::collections::HashMap;
-use bevy_remote::{BrpError, BrpResult, RemoteMethodSystemId, RemoteMethods};
+use bevy_remote::{BrpError, BrpResult, RemoteMethodHandler, RemoteMethods};
 use bevy_rerecast_core::{NavmeshBackend, NavmeshSettings};
 use bevy_tasks::{AsyncComputeTaskPool, Task, futures_lite::future};
 use bevy_transform::prelude::*;
@@ -32,15 +32,15 @@ pub(super) fn plugin(app: &mut App) {
     );
 }
 
-fn setup_methods(mut methods: ResMut<RemoteMethods>, mut commands: Commands) {
-    methods.insert(
-        BRP_GENERATE_EDITOR_INPUT,
-        RemoteMethodSystemId::Instant(commands.register_system(get_navmesh_input)),
-    );
-    methods.insert(
-        BRP_POLL_EDITOR_INPUT,
-        RemoteMethodSystemId::Watching(commands.register_system(poll_navmesh_input)),
-    );
+fn setup_methods(world: &mut World) {
+    let generate =
+        RemoteMethodHandler::Instant(Box::new(IntoSystem::into_system(get_navmesh_input)))
+            .register(world);
+    let poll = RemoteMethodHandler::Watching(Box::new(IntoSystem::into_system(poll_navmesh_input)))
+        .register(world);
+    let mut methods = world.resource_mut::<RemoteMethods>();
+    methods.insert(BRP_GENERATE_EDITOR_INPUT, generate);
+    methods.insert(BRP_POLL_EDITOR_INPUT, poll);
 }
 
 /// The parameters for [`BRP_GENERATE_EDITOR_INPUT`].
